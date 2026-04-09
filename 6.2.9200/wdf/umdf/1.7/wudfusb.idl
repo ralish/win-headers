@@ -1,0 +1,235 @@
+import "wudfddi.idl";
+
+cpp_quote("#ifdef MIDL_PASS")
+typedef PVOID WINUSB_INTERFACE_HANDLE;
+typedef WINUSB_INTERFACE_HANDLE * PWINUSB_INTERFACE_HANDLE;
+typedef PVOID PUSB_INTERFACE_DESCRIPTOR;
+typedef PVOID PWINUSB_PIPE_INFORMATION;
+typedef PVOID PWINUSB_SETUP_PACKET;
+typedef ULONG USBD_PIPE_TYPE;
+cpp_quote("#else")
+cpp_quote("#include <WinUsb.h>")
+cpp_quote("#endif")
+
+
+interface IWDFUsbTargetDevice;
+interface IWDFUsbInterface;
+interface IWDFUsbTargetPipe;
+
+typedef enum _WDF_USB_REQUEST_TYPE
+{
+    WdfUsbRequestTypeInvalid = 0,
+    WdfUsbRequestTypeNoFormat,
+    WdfUsbRequestTypeDeviceControlTransfer,
+    WdfUsbRequestTypePipeWrite,
+    WdfUsbRequestTypePipeRead
+} WDF_USB_REQUEST_TYPE, *PWDF_USB_REQUEST_TYPE;
+
+[
+    uuid(3f7becf9-3a65-4348-a4f3-339d5734a9c6),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFUsbTargetFactory : IUnknown
+{
+    HRESULT
+    CreateUsbTargetDevice(
+        [out, annotation("_Out_")]  IWDFUsbTargetDevice**   ppDevice
+        );    
+};
+
+[
+    uuid(4cd12e96-900a-44c3-a1b7-05b8954dab76),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFUsbTargetDevice : IWDFIoTarget
+{
+    WINUSB_INTERFACE_HANDLE
+    GetWinUsbHandle(
+        );
+
+    UCHAR
+    GetNumInterfaces(
+        );
+    
+    HRESULT
+    RetrieveUsbInterface(
+        [in, annotation("_In_")] UCHAR InterfaceIndex,
+        [out, annotation("_Out_")] IWDFUsbInterface ** ppUsbInterface
+        );
+
+    HRESULT
+    FormatRequestForControlTransfer(
+        [in, annotation("_In_")] IWDFIoRequest * pRequest,
+        [in, annotation("_In_")] PWINUSB_SETUP_PACKET SetupPacket,
+        [in, unique, annotation("_In_opt_")] IWDFMemory * pMemory,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET TransferOffset
+        );
+
+
+    //WinUsb_QueryDeviceInformation : takes an information type, kmdf has a struct
+    //WinUsb only has device speed
+    //just like descriptors, what about this - should this be async
+    HRESULT
+    RetrieveDeviceInformation(
+        [in, annotation("_In_")] ULONG InformationType,
+        [in, out, annotation("_Inout_")] ULONG * BufferLength,
+        [out, annotation("_Out_")] PVOID Buffer
+        );
+
+    HRESULT
+    RetrieveDescriptor(
+        [in, annotation("_In_")] UCHAR DescriptorType,
+        [in, annotation("_In_")] UCHAR Index,
+        [in, annotation("_In_")] USHORT LanguageID,
+        [in, out, annotation("_Inout_")] ULONG * BufferLength,
+        [out, annotation("_Out_")] PVOID Buffer
+        );
+
+    HRESULT
+    RetrievePowerPolicy(
+        [in, annotation("_In_")] ULONG PolicyType,
+        [in, out, annotation("_Inout_")] ULONG * ValueLength,
+        [out, annotation("_Out_")] PVOID Value
+        );
+
+    HRESULT
+    SetPowerPolicy(
+        [in, annotation("_In_")] ULONG PolicyType,
+        [in, annotation("_In_")] ULONG ValueLength,
+        [in, annotation("_In_")] PVOID Value        
+        );    
+};
+
+[
+    uuid(a6714a4d-c764-498f-b6d2-032f10ca4e36),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFUsbInterface : IWDFObject
+{   
+    void
+    GetInterfaceDescriptor(
+        [out, annotation("_Out_")] PUSB_INTERFACE_DESCRIPTOR UsbAltInterfaceDescriptor
+        );
+
+    UCHAR
+    GetInterfaceNumber(
+        );
+
+    UCHAR
+    GetNumEndPoints(
+        );
+    
+    UCHAR
+    GetConfiguredSettingIndex(
+        );
+
+    HRESULT        
+    SelectSetting(
+        [in, annotation("_In_")]  UCHAR SettingNumber
+        );    
+
+    WINUSB_INTERFACE_HANDLE
+    GetWinUsbHandle(
+        );
+
+    HRESULT
+    RetrieveUsbPipeObject(
+        [in, annotation("_In_")]  UCHAR PipeIndex,
+        [out, annotation("_Out_")] IWDFUsbTargetPipe ** ppPipe
+        );
+}
+
+[
+    uuid(f373216e-8c42-4c5c-95b4-d2a40b99c0fa),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFUsbTargetPipe : IWDFIoTarget
+{
+    HRESULT
+    Abort(
+        );
+
+    HRESULT
+    Reset(
+        );
+    
+    HRESULT
+    Flush(
+        );
+
+    void
+    GetInformation(
+        [out, annotation("_Out_")] PWINUSB_PIPE_INFORMATION pInfo
+        );
+
+    BOOL
+    IsInEndPoint(
+        );
+
+    BOOL
+    IsOutEndPoint(
+        );
+
+    USBD_PIPE_TYPE
+    GetType(
+        );
+
+    HRESULT
+    RetrievePipePolicy(
+        [in, annotation("_In_")] ULONG PolicyType,
+        [in, out, annotation("_Inout_")] ULONG * ValueLength,
+        [out, annotation("_Out_")] PVOID Value
+        );
+
+    HRESULT
+    SetPipePolicy(
+        [in, annotation("_In_")] ULONG PolicyType,
+        [in, annotation("_In_")] ULONG ValueLength,
+        [in, annotation("_In_")] PVOID Value        
+        );        
+};
+
+[
+    uuid(5cb1d859-f7ee-411e-9fa5-0159cc118324),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFUsbRequestCompletionParams : IWDFRequestCompletionParams
+{
+    WDF_USB_REQUEST_TYPE
+    GetCompletedUsbRequestType(
+        );
+    
+    void
+    GetDeviceControlTransferParameters(
+        [out, unique, annotation("_Out_opt_")] IWDFMemory**         ppMemory,
+        [out, unique, annotation("_Out_opt_")] ULONG*               pLengthTransferred,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pOffset,
+        [out, unique, annotation("_Out_opt_")] PWINUSB_SETUP_PACKET pSetupPacket
+        );
+
+    void
+    GetPipeWriteParameters(
+        [out, unique, annotation("_Out_opt_")] IWDFMemory**         ppWriteMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pBytesWritten,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pWriteMemoryOffset
+        );
+
+    void
+    GetPipeReadParameters(
+        [out, unique, annotation("_Out_opt_")] IWDFMemory **        ppReadMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pBytesRead,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pReadMemoryOffset
+        );                    
+}
+
+

@@ -1,0 +1,1520 @@
+#define UMDF_VERSION_NUMBER_MAJOR 1
+#define UMDF_VERSION_NUMBER_MINOR 7
+#define UMDF_VERSION_NUMBER_SERVICE 0
+
+import "oaidl.idl";
+import "ocidl.idl";
+
+// 
+//  Definitions of basic data types.  These match the SAL annotated
+//  C++ types for strings.
+//
+
+typedef WCHAR *PWSTR;
+typedef const WCHAR *PCWSTR;
+
+//
+// Definition of version data structure.
+//
+
+typedef struct UMDF_VERSION_DATA
+{
+    ULONG MajorNumber;
+    ULONG MinorNumber;
+    ULONG ServiceNumber;
+} UMDF_VERSION_DATA, *PUMDF_VERSION_DATA;
+
+cpp_quote("
+__declspec(dllexport) 
+__declspec(selectany) 
+UMDF_VERSION_DATA Microsoft_WDF_UMDF_Version = {UMDF_VERSION_NUMBER_MAJOR, 
+                                                UMDF_VERSION_NUMBER_MINOR, 
+                                                UMDF_VERSION_NUMBER_SERVICE};
+")
+
+//
+// Definitions of WUDF constants, enums, and data types
+//
+ 
+cpp_quote("#ifdef MIDL_PASS")
+typedef enum _SECURITY_IMPERSONATION_LEVEL
+{
+    SecurityAnonymous, 
+    SecurityIdentification, 
+    SecurityImpersonation, 
+    SecurityDelegation
+} SECURITY_IMPERSONATION_LEVEL;
+cpp_quote("#endif")
+
+cpp_quote("#ifndef STATUS_WDF_PAUSED")
+cpp_quote("#define STATUS_WDF_PAUSED       ((NTSTATUS)0xC0200203L)")
+cpp_quote("#endif")
+cpp_quote("#ifndef STATUS_WDF_BUSY")
+cpp_quote("#define STATUS_WDF_BUSY         ((NTSTATUS)0xC0200204L)")
+cpp_quote("#endif")
+
+
+typedef enum _WDF_CALLBACK_CONSTRAINT
+{
+    None                = 0,
+    WdfDeviceLevel      = 1,
+    WdfLevelReserved    = 2,
+    WdfLevelMaximum
+}WDF_CALLBACK_CONSTRAINT;
+
+typedef enum _WDF_IO_QUEUE_DISPATCH_TYPE 
+{
+  WdfIoQueueDispatchSequential = 1,   
+  WdfIoQueueDispatchParallel   = 2,
+  WdfIoQueueDispatchManual     = 3,
+  WdfIoQueueDispatchMaximum
+} WDF_IO_QUEUE_DISPATCH_TYPE;
+
+typedef enum _WDF_IO_QUEUE_STATE 
+{
+    WdfIoQueueAcceptRequests    = 0x01,
+    WdfIoQueueDispatchRequests  = 0x02,
+    WdfIoQueueNoRequests        = 0x04,
+    WdfIoQueueDriverNoRequests  = 0x08,
+    WdfIoQueuePnpHeld           = 0x10
+} WDF_IO_QUEUE_STATE, *PWDF_IO_QUEUE_STATE;
+
+typedef enum _WDF_REQUEST_TYPE
+{
+    WdfRequestUndefined        = 0,
+    WdfRequestCreate           = 1,
+    WdfRequestCleanup          = 2,
+    WdfRequestRead             = 3,
+    WdfRequestWrite            = 4,
+    WdfRequestDeviceIoControl  = 5,
+    WdfRequestClose            = 6,
+    WdfRequestUsb              = 7,
+    WdfRequestOther            = 8,
+    WdfRequestInternalIoctl    = 9,
+    WdfRequestTypeNoFormat     = 10,
+    WdfRequestMaximum          
+    
+} WDF_REQUEST_TYPE, *PWDF_REQUEST_TYPE;
+
+typedef enum _WDF_REQUEST_STOP_ACTION_FLAGS {
+    WdfRequestStopActionInvalid          = 0x00000000,
+    WdfRequestStopActionSuspend          = 0x00000001,
+    WdfRequestStopActionPurge            = 0x00000002,
+    WdfRequestStopRequestCancelable      = 0x10000000
+} WDF_REQUEST_STOP_ACTION_FLAGS;
+
+typedef enum _WDF_REQUEST_SEND_OPTIONS_FLAGS {
+    WDF_REQUEST_SEND_OPTION_TIMEOUT             = 0x01,
+    WDF_REQUEST_SEND_OPTION_SYNCHRONOUS         = 0x02,
+    WDF_REQUEST_SEND_OPTION_IGNORE_TARGET_STATE = 0x04,
+    WDF_REQUEST_SEND_OPTION_SEND_AND_FORGET     = 0x08
+} WDF_REQUEST_SEND_OPTIONS_FLAGS;
+
+typedef enum _WDF_IO_TARGET_STATE 
+{
+    WdfIoTargetStateUndefined       = 0,
+    WdfIoTargetStarted              = 1,
+    WdfIoTargetStopped              = 2,
+    WdfIoTargetClosedForQueryRemove = 3,
+    WdfIoTargetClosed               = 4,
+    WdfIoTargetDeleted              = 5,
+    WdfIoTargetStateMaximum
+} WDF_IO_TARGET_STATE, *PWDF_IO_TARGET_STATE;
+
+typedef enum _WDF_IO_TARGET_SENT_IO_ACTION 
+{
+    WdfIoTargetSentIoUndefined          = 0,
+    WdfIoTargetCancelSentIo             = 1,
+    WdfIoTargetWaitForSentIoToComplete  = 2,
+    WdfIoTargetLeaveSentIoPending       = 3,
+    WdfIoTargetSentIoMaximum
+} WDF_IO_TARGET_SENT_IO_ACTION;
+
+typedef struct _WDFMEMORY_OFFSET 
+{
+    ULONG_PTR  BufferOffset;
+    ULONG_PTR  BufferLength;
+} WDFMEMORY_OFFSET, *PWDFMEMORY_OFFSET;
+
+typedef enum _WDF_TRI_STATE {
+    WdfUseDefault   = 0,
+    WdfFalse        = 1,
+    WdfTrue         = 2,
+} WDF_TRI_STATE, *PWDF_TRI_STATE;
+
+typedef enum _WDF_PNP_STATE
+{
+    WdfPnpStateInvalid          = 0,
+    WdfPnpStateDisabled         = 1,
+    WdfPnpStateFailed           = 2,
+    WdfPnpStateRemoved          = 3,
+    WdfPnpStateResourcesChanged = 4,
+    WdfPnpStateDontDisplayInUI  = 5,
+    WdfPnpStateNotDisableable   = 6,
+    WdfPnpStateMaximum
+} WDF_PNP_STATE;
+
+typedef enum _WDF_PNP_CAPABILITY
+{
+    WdfPnpCapInvalid            = 0,
+    WdfPnpCapLockSupported      = 1,
+    WdfPnpCapEjectSupported     = 2,
+    WdfPnpCapRemovable          = 3,
+    WdfPnpCapDockDevice         = 4,
+    WdfPnpCapSurpriseRemovalOk  = 5,
+    WdfPnpCapNoDisplayInUI      = 6,
+    WdfPnpCapMaximum
+} WDF_PNP_CAPABILITY;
+
+typedef enum _WDF_POWER_DEVICE_STATE {
+    WdfPowerDeviceInvalid               = 0,
+    WdfPowerDeviceD0                    = 1,
+    WdfPowerDeviceD1                    = 2,
+    WdfPowerDeviceD2                    = 3,
+    WdfPowerDeviceD3                    = 4,
+    WdfPowerDeviceD3Final               = 5,
+    WdfPowerDevicePrepareForHibernation = 6,
+    WdfPowerDeviceMaximum
+} WDF_POWER_DEVICE_STATE, *PWDF_POWER_DEVICE_STATE;
+
+typedef enum _WDF_EVENT_TYPE 
+{
+    WdfEventReserved   = 0,
+    WdfEventBroadcast  = 1,
+    WdfEventMaximum
+} WDF_EVENT_TYPE;
+
+
+typedef enum _WDF_PROPERTY_STORE_RETRIEVE_FLAGS 
+{
+    WdfPropertyStoreNormal          = 0x00,
+    WdfPropertyStoreCreateIfMissing = 0x01
+} WDF_PROPERTY_STORE_RETRIEVE_FLAGS;
+
+typedef enum _WDF_PROPERTY_STORE_DISPOSITION
+{
+    CreatedNewStore     = 0x01,
+    OpenedExistingStore = 0x02
+} WDF_PROPERTY_STORE_DISPOSITION;
+
+//
+// Forward declarations of DDI interfaces implemented by WUDF.
+//
+
+interface IWDFObject;
+
+interface IWDFDriver;
+
+interface IWDFDeviceInitialize;
+interface IWDFDevice;
+
+interface IWDFNamedPropertyStore;
+
+interface IWDFIoQueue;
+
+interface IWDFIoRequest;
+interface IWDFRequestCompletionParams;
+interface IWDFIoRequestCompletionParams;
+
+
+interface IWDFFile;
+interface IWDFDriverCreatedFile;
+
+interface IWDFIoTarget;
+interface IWDFIoTargetStateManagement;
+
+interface IWDFFileHandleTargetFactory;
+
+interface IWDFMemory;
+
+//
+// Forward declarations of callback interfaces implemented by the driver.
+//
+
+interface IObjectCleanup;
+
+interface IDriverEntry;
+
+interface IPnpCallback;
+interface IPnpCallbackSelfManagedIo;
+interface IPnpCallbackHardware;
+
+interface IQueueCallbackCreate;
+interface IQueueCallbackRead;
+interface IQueueCallbackWrite;
+interface IQueueCallbackDeviceIoControl;     
+interface IQueueCallbackDefaultIoHandler;
+interface IQueueCallbackStateChange;
+interface IQueueCallbackIoStop;
+interface IQueueCallbackIoResume;
+
+interface IRequestCallbackCancel;
+interface IRequestCallbackRequestCompletion;
+
+interface IFileCallbackCleanup;
+interface IFileCallbackClose;
+
+interface IImpersonateCallback;
+
+//
+// Definitions of WUDF interfaces.
+//
+
+// 
+// IWDFObject interface
+//
+
+[
+    object,
+    uuid(64275C66-2E71-4060-B5F4-3A76DF96ED3C),
+    helpstring("IWDFObject Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFObject : IUnknown
+{
+
+    HRESULT 
+    DeleteWdfObject(
+        void
+        );
+
+    HRESULT 
+    AssignContext(
+        [in, unique, annotation("_In_opt_")] IObjectCleanup * pCleanupCallback,
+        [in, unique, annotation("_In_opt_")] void *           pContext
+        );
+
+    HRESULT 
+    RetrieveContext(
+        [out, annotation("_Out_")] void ** ppvContext
+        );
+
+    void 
+    AcquireLock(
+        void
+        );
+
+    void 
+    ReleaseLock(
+        void
+        );
+};
+
+//
+// IWDFDriver Interface
+//
+
+[
+    object,
+    uuid(AD368EBE-4139-43e3-A875-69B266A9139C),
+    helpstring("IWDFDriver Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFDriver : IWDFObject
+{   
+    HRESULT 
+    CreateDevice(
+        [in, annotation("_In_")]   IWDFDeviceInitialize * pDeviceInit,
+        [in, annotation("_In_")]   IUnknown *             pCallbackInterface,
+        [out, annotation("_Out_")] IWDFDevice **          ppDevice
+        );
+    HRESULT 
+    CreateWdfObject(
+        [in, unique, annotation("_In_opt_")]  IUnknown *    pCallbackInterface,
+        [in, unique, annotation("_In_opt_")]  IWDFObject *  pParentObject,
+        [out, annotation("_Out_")]            IWDFObject ** ppWdfObject
+        );
+
+    HRESULT 
+    CreatePreallocatedWdfMemory(
+        [in, size_is(BufferSize), 
+         annotation("_In_reads_bytes_(BufferSize)")] BYTE *         pBuff,
+        [in, annotation("_In_")]                SIZE_T         BufferSize,
+        [in, unique, annotation("_In_opt_")]    IUnknown *     pCallbackInterface,
+        [in, unique, annotation("_In_opt_")]    IWDFObject *   pParentObject,
+        [out, annotation("_Out_")]              IWDFMemory **  ppWdfMemory
+        );
+
+    HRESULT 
+    CreateWdfMemory(
+        [in, annotation("_In_")]              SIZE_T         BufferSize,
+        [in, unique, annotation("_In_opt_")]  IUnknown *     pCallbackInterface,
+        [in, unique, annotation("_In_opt_")]  IWDFObject *   pParentObject,
+        [out, annotation("_Out_")]            IWDFMemory **  ppWdfMemory
+        );
+
+    BOOL
+    IsVersionAvailable(
+        [in, annotation("_In_")] UMDF_VERSION_DATA * pMinimumVersion
+        );
+
+    HRESULT
+    RetrieveVersionString(
+        [string, out, unique, 
+         annotation("_Out_writes_to_opt_(*pdwVersionLength, *pdwVersionLength)")] 
+                                            PWSTR   pVersion,
+        [in, out, annotation("_Inout_")]    DWORD * pdwVersionLength
+        );
+};
+
+//
+// IWDFDeviceInitialize interface.
+//
+
+[
+    object,
+    uuid(74CC381C-0871-43c1-878B-3F7C9D16933D),
+    helpstring("IWDDeviceInitialize Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFDeviceInitialize :IUnknown
+{
+    void 
+    SetFilter(
+        void
+        );
+
+    void 
+    SetLockingConstraint(
+        [in, annotation("_In_")] WDF_CALLBACK_CONSTRAINT LockType
+        );
+
+    HRESULT 
+    RetrieveDevicePropertyStore(
+        [in, unique, annotation("_In_opt_")]   PCWSTR                            pcwszServiceName,
+        [in, annotation("_In_")]               WDF_PROPERTY_STORE_RETRIEVE_FLAGS Flags,
+        [out, annotation("_Out_")]             IWDFNamedPropertyStore **         ppPropStore,
+        [out, unique, annotation("_Out_opt_")] WDF_PROPERTY_STORE_DISPOSITION *  pDisposition
+        );
+
+    void 
+    SetPowerPolicyOwnership(
+        [in, annotation("_In_")] BOOL fTrue
+        );
+
+    void 
+    AutoForwardCreateCleanupClose(
+        [in, annotation("_In_")] WDF_TRI_STATE State
+        );
+
+    HRESULT 
+    RetrieveDeviceInstanceId(
+        [string, out, unique, annotation("_Out_opt_")] PWSTR   Buffer,
+        [in, out, annotation("_Inout_")]               DWORD * pdwSizeInChars
+        );
+
+    void 
+    SetPnpCapability(
+        [in, annotation("_In_")] WDF_PNP_CAPABILITY Capability,
+        [in, annotation("_In_")] WDF_TRI_STATE      Value
+        );
+
+    WDF_TRI_STATE 
+    GetPnpCapability(
+        [in, annotation("_In_")] WDF_PNP_CAPABILITY Capability
+        );
+};
+
+//
+// IWDFDevice Interface
+//
+
+[
+    object,
+    uuid(D657FE45-460A-49c3-8219-766AE8032A80),
+    helpstring("IWDFDevice Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFDevice : IWDFObject
+{
+    HRESULT 
+    RetrieveDevicePropertyStore(
+        [in, unique, annotation("_In_opt_")]   PCWSTR                            pcwszServiceName,
+        [in, annotation("_In_")]               WDF_PROPERTY_STORE_RETRIEVE_FLAGS Flags,
+        [out, annotation("_Out_")]             IWDFNamedPropertyStore **         ppPropStore,
+        [out, unique, annotation("_Out_opt_")] WDF_PROPERTY_STORE_DISPOSITION *  pDisposition
+        );
+
+    void 
+    GetDriver(
+        [out, annotation("_Out_")] IWDFDriver ** ppWdfDriver    
+        );
+
+    HRESULT 
+    RetrieveDeviceInstanceId(
+        [string, out, unique, annotation("_Out_opt_")] PWSTR   Buffer ,
+        [in, out, annotation("_Inout_")]               DWORD * pdwSizeInChars
+        );
+
+    void 
+    GetDefaultIoTarget(
+        [out, annotation("_Out_")] IWDFIoTarget ** ppWdfIoTarget
+        );
+
+    HRESULT 
+    CreateWdfFile(
+        [in, unique, string, annotation("_In_opt_")]    LPCWSTR                  pcwszFileName,
+        [out, annotation("_Out_")]                      IWDFDriverCreatedFile ** ppFile
+        );
+    
+    void 
+    GetDefaultIoQueue(
+        [out, annotation("_Out_")] IWDFIoQueue ** ppWdfIoQueue        
+        );
+    
+    HRESULT 
+    CreateIoQueue(
+        [in, annotation("_In_")]    IUnknown *                   pCallbackInterface,
+        [in, annotation("_In_")]    BOOL                         bDefaultQueue,
+        [in, annotation("_In_")]    WDF_IO_QUEUE_DISPATCH_TYPE   DispatchType,
+        [in, annotation("_In_")]    BOOL                         bPowerManaged,
+        [in, annotation("_In_")]    BOOL                         bAllowZeroLengthRequests,
+        [out, annotation("_Out_")]  IWDFIoQueue **               ppIoQueue
+        );
+
+    HRESULT 
+    CreateDeviceInterface(
+        [in, annotation("_In_")]                     LPCGUID pDeviceInterfaceGuid,
+        [in, string, unique, annotation("_In_opt_")] PCWSTR  pReferenceString
+        );
+
+    HRESULT 
+    AssignDeviceInterfaceState(
+        [in, annotation("_In_")]                     LPCGUID pDeviceInterfaceGuid,
+        [in, string, unique, annotation("_In_opt_")] PCWSTR  pReferenceString,
+        [in, annotation("_In_")]                     BOOL    Enable
+        );
+
+    HRESULT 
+    RetrieveDeviceName(
+        [string, out, unique, annotation("_Out_writes_to_opt_(*pdwDeviceNameLength, *pdwDeviceNameLength)")] PWSTR   pDeviceName,
+        [in, out, annotation("_Inout_")]               DWORD * pdwDeviceNameLength
+         );    
+
+    HRESULT 
+    PostEvent(
+        [in, annotation("_In_")]                REFGUID        EventGuid,
+        [in, annotation("_In_")]                WDF_EVENT_TYPE EventType,
+        [in, size_is(cbDataSize),
+         annotation("_In_reads_bytes_(cbDataSize)")] BYTE *         pbData,
+        [in, annotation("_In_")]                DWORD          cbDataSize
+        );                            
+
+    HRESULT 
+    ConfigureRequestDispatching(
+        [in, annotation("_In_")] IWDFIoQueue *    pQueue,
+        [in, annotation("_In_")] WDF_REQUEST_TYPE RequestType,
+        [in, annotation("_In_")] BOOL             Forward
+        );
+    
+    void 
+    SetPnpState(
+        [in, annotation("_In_")] WDF_PNP_STATE State,
+        [in, annotation("_In_")] WDF_TRI_STATE Value
+        );
+
+    WDF_TRI_STATE 
+    GetPnpState(
+        [in, annotation("_In_")] WDF_PNP_STATE State
+        );
+
+    void 
+    CommitPnpState(
+        void
+        );
+
+    HRESULT 
+    CreateRequest(
+        [in, unique, annotation("_In_opt_")]    IUnknown *      pCallbackInterface,
+        [in, unique, annotation("_In_opt_")]    IWDFObject *    pParentObject,
+        [out, annotation("_Out_")]              IWDFIoRequest** ppRequest
+        );
+
+    HRESULT
+    CreateSymbolicLink(
+       [in, string, unique, annotation("_In_")] PCWSTR  pSymbolicLink
+       );
+
+    
+};
+
+// 
+// IWDFNamedPropertyStore Interface
+//
+
+cpp_quote("#ifdef MIDL_PASS")
+typedef void* PROPVARIANT;
+cpp_quote("#else")
+cpp_quote("typedef struct tagPROPVARIANT PROPVARIANT;")
+cpp_quote("#endif")
+
+[
+    uuid(394b48c9-bca0-498f-8e2c-01225464a932),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFNamedPropertyStore : IUnknown
+{
+    HRESULT 
+    GetNamedValue(
+        [in, string, annotation("_In_")] LPCWSTR       pszName,
+        [out, annotation("_Out_")]       PROPVARIANT * pv
+        );
+    
+    HRESULT 
+    SetNamedValue(
+        [in, string, annotation("_In_")] LPCWSTR             pszName,
+        [in, annotation("_In_")]         const PROPVARIANT * pv
+        );
+    
+    HRESULT 
+    GetNameCount(
+        [out, annotation("_Out_")] DWORD * pdwCount
+        );
+    
+    HRESULT 
+    GetNameAt(
+        [in, annotation("_In_")]           DWORD   iProp,
+        [out, string, annotation("_Out_")] PWSTR * ppwszName
+        );
+};
+
+//
+// IWDFIoQueue Interface
+//
+
+[
+    object,
+    uuid(AE1162B9-8B11-4714-993D-93DC48CC9E8A),
+    helpstring("IWDFIoQueue Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFIoQueue : IWDFObject
+{
+    void 
+    GetDevice(
+        [out, annotation("_Out_")] IWDFDevice ** ppWdfDevice    
+        );
+
+    HRESULT 
+    ConfigureRequestDispatching(
+        [in, annotation("_In_")] WDF_REQUEST_TYPE RequestType,
+        [in, annotation("_In_")] BOOL             Forward
+        );  
+
+    WDF_IO_QUEUE_STATE 
+    GetState(
+        [out, annotation("_Out_")] ULONG * pulNumOfRequestsInQueue,
+        [out, annotation("_Out_")] ULONG * pulNumOfRequestsInDriver
+        );
+
+    HRESULT 
+    RetrieveNextRequest(
+        [out, annotation("_Out_")] IWDFIoRequest ** ppRequest
+        );
+
+    HRESULT 
+    RetrieveNextRequestByFileObject(
+        [in, annotation("_In_")]   IWDFFile *       pFile,
+        [out, annotation("_Out_")] IWDFIoRequest ** ppRequest
+        );
+
+    void 
+    Start(
+        void
+        );
+
+    void 
+    Stop(
+        [in, unique, annotation("_In_opt_")] IQueueCallbackStateChange * pStopComplete
+        );    
+
+    void 
+    StopSynchronously(
+        void
+        );
+
+    void 
+    Drain(
+        [in, unique, annotation("_In_opt_")] IQueueCallbackStateChange * pDrainComplete
+        );    
+
+    void 
+    DrainSynchronously(
+        void
+        );
+
+    void 
+    Purge(
+        [in, unique, annotation("_In_opt_")] IQueueCallbackStateChange * pPurgeComplete
+        );    
+
+    void 
+    PurgeSynchronously(
+        void
+        );
+};
+
+
+//
+// IWDFIoRequest Interface
+//
+
+[
+    object,
+    uuid(896DF312-22B4-4a9d-95DD-A364AAF59769),
+    helpstring("IWDFIoRequest Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFIoRequest : IWDFObject
+{
+    void 
+    CompleteWithInformation(
+        [in, annotation("_In_")] HRESULT CompletionStatus, 
+        [in, annotation("_In_")] SIZE_T  Information  
+        );
+    
+    void 
+    SetInformation(
+        [in, annotation("_In_")] ULONG_PTR Information
+        );
+
+    void 
+    Complete(
+        [in, annotation("_In_")] HRESULT CompletionStatus
+        );
+
+    void 
+    SetCompletionCallback(
+        [in, annotation("_In_")]             IRequestCallbackRequestCompletion * pCompletionCallback,
+        [in, unique, annotation("_In_opt_")] void *                              pContext
+        );
+
+    WDF_REQUEST_TYPE 
+    GetType( 
+        void
+        );                
+
+    void 
+    GetCreateParameters(
+        [out, unique, annotation("_Out_opt_")] ULONG *  pOptions,
+        [out, unique, annotation("_Out_opt_")] USHORT * pFileAttributes,
+        [out, unique, annotation("_Out_opt_")] USHORT * pShareAccess    
+        );
+
+    void 
+    GetReadParameters(
+        [out, unique, annotation("_Out_opt_")] SIZE_T *    pSizeInBytes,
+        [out, unique, annotation("_Out_opt_")] LONGLONG *  pullOffset,
+        [out, unique, annotation("_Out_opt_")] ULONG *     pulKey
+        );
+
+    void 
+    GetWriteParameters(
+        [out, unique, annotation("_Out_opt_")] SIZE_T *    pSizeInBytes,
+        [out, unique, annotation("_Out_opt_")] LONGLONG *  pullOffset,
+        [out, unique, annotation("_Out_opt_")] ULONG *     pulKey
+        );
+
+    void 
+    GetDeviceIoControlParameters(
+        [out, unique, annotation("_Out_opt_")] ULONG *  pControlCode,
+        [out, unique, annotation("_Out_opt_")] SIZE_T * pInBufferSize,
+        [out, unique, annotation("_Out_opt_")] SIZE_T * pOutBufferSize
+        );          
+
+    void 
+    GetOutputMemory(
+        [out, annotation("_Out_")] IWDFMemory ** ppWdfMemory                
+        );
+
+    void GetInputMemory(
+        [out, annotation("_Out_")] IWDFMemory ** ppWdfMemory                
+        );
+
+    void MarkCancelable(
+        [in, annotation("_In_")] IRequestCallbackCancel * pCancelCallback
+        );
+
+    HRESULT UnmarkCancelable(
+        void
+        );
+
+    BOOL CancelSentRequest(
+        void
+        );
+
+    HRESULT ForwardToIoQueue(
+        [in, annotation("_In_")] IWDFIoQueue * pDestination
+        );  
+
+    HRESULT Send(
+        [in, annotation("_In_")] IWDFIoTarget * pIoTarget,
+        [in, annotation("_In_")] ULONG          Flags,
+        [in, annotation("_In_")] LONGLONG       Timeout            
+        );
+
+    void GetFileObject(
+        [out, annotation("_Out_")] IWDFFile ** ppFileObject
+        );
+
+    void FormatUsingCurrentType(
+        void
+        );
+
+    ULONG GetRequestorProcessId(
+        void
+        );
+
+    void GetIoQueue(
+        [out, annotation("_Out_")] IWDFIoQueue ** ppWdfIoQueue                
+        );
+
+    HRESULT Impersonate(
+        [in, annotation("_In_")]             SECURITY_IMPERSONATION_LEVEL ImpersonationLevel,
+        [in, annotation("_In_")]             IImpersonateCallback *       pCallback,
+        [in, unique, annotation("_In_opt_")] void *                       pvCallbackContext
+        );
+
+    BOOL
+    IsFrom32BitProcess(
+        void
+        );
+
+    void
+    GetCompletionParams(
+        [out, annotation("_Out_")] IWDFRequestCompletionParams ** ppCompletionParams
+        );
+};
+
+//
+// IWDFRequestCompletionParams Interface
+//
+
+[
+    object,
+    uuid(707a2b42-69b8-4971-a49c-4031861e7aff),
+    helpstring("IWDFRequestCompletionParams Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFRequestCompletionParams : IUnknown
+{
+    HRESULT
+    GetCompletionStatus(
+        void
+        );
+
+    ULONG_PTR
+    GetInformation(
+        void
+        );
+    
+    WDF_REQUEST_TYPE
+    GetCompletedRequestType(
+        );
+}
+
+[
+    object,
+    uuid(723d4f3c-7722-4c49-99ae-195937bd9582),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFIoRequestCompletionParams : IWDFRequestCompletionParams
+{    
+    void
+    GetWriteParameters(
+        [out, unique, annotation("_Out_opt_")] IWDFMemory**         ppWriteMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pBytesWritten,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*              pWriteMemoryOffset
+        );
+
+    void
+    GetReadParameters(
+        [out, unique, annotation("_Out_opt_")] IWDFMemory **         ppReadMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*               pBytesRead,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*               pReadMemoryOffset
+        );
+
+    void
+    GetIoctlParameters(
+        [out, unique, annotation("_Out_opt_")] ULONG*                pIoControlCode,
+        [out, unique, annotation("_Out_opt_")] IWDFMemory **         ppInputMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T *              pInputMemoryOffset,
+        [out, unique, annotation("_Out_opt_")] IWDFMemory **         ppOutputMemory,
+        [out, unique, annotation("_Out_opt_")] SIZE_T *              pOutputMemoryOffset,
+        [out, unique, annotation("_Out_opt_")] SIZE_T*               pOutBytes
+        );    
+};
+
+//
+// IWDFFile Interface.
+//
+
+[
+    object,
+    uuid(CC8FE04B-FE8B-4245-AFD6-C31BC830C791),
+    helpstring("IWDFFile Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFFile : IWDFObject
+{
+    HRESULT 
+    RetrieveFileName(
+        [string, out, unique, annotation("_Out_opt_")] PWSTR   pFileName,
+        [in, out, annotation("_Inout_")]               DWORD * pdwFileNameLengthInChars
+        );
+
+    void 
+    GetDevice( 
+        [out, annotation("_Out_")] IWDFDevice ** ppWdfDevice                
+        );
+};
+
+//
+// IWDFDriverCreatedFile Interface.
+//
+
+[
+    object,
+    uuid(b7615d26-494b-47a6-b4cf-0271bcc3da4b),
+    helpstring("IWDFDriverCreatedFile Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFDriverCreatedFile : IWDFFile
+{
+    void
+    Close(
+        void
+        );
+};
+
+//
+// IWDFIoTarget Interface.
+//
+
+[
+    object,
+    uuid(CC060D79-C0C2-407f-8B10-A5E900FC3474),
+    helpstring("IWDFIoTarget Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFIoTarget : IWDFObject
+{
+    void
+    GetTargetFile(
+        [out, annotation("_Out_")] IWDFFile** ppWdfFile              
+        );        
+
+    void
+    CancelSentRequestsForFile(
+        [in, annotation("_In_")] IWDFFile * pFile
+        );
+
+    HRESULT
+    FormatRequestForRead(
+        [in, annotation("_In_")] IWDFIoRequest * pRequest,
+        [in, unique, annotation("_In_opt_")] IWDFFile * pFile,
+        [in, unique, annotation("_In_opt_")] IWDFMemory * pOutputMemory,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET pOutputMemoryOffset,
+        [in, unique, annotation("_In_opt_")] PLONGLONG DeviceOffset        
+        );
+
+    HRESULT
+    FormatRequestForWrite(
+        [in, annotation("_In_")] IWDFIoRequest * pRequest,
+        [in, unique, annotation("_In_opt_")] IWDFFile * pFile,
+        [in, unique, annotation("_In_opt_")] IWDFMemory * pInputMemory,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET pInputMemoryOffset,
+        [in, unique, annotation("_In_opt_")] PLONGLONG DeviceOffset        
+        );
+
+    HRESULT
+    FormatRequestForIoctl(
+        [in, annotation("_In_")] IWDFIoRequest * pRequest,
+        [in, annotation("_In_")] ULONG IoctlCode,
+        [in, unique, annotation("_In_opt_")] IWDFFile * pFile,
+        [in, unique, annotation("_In_opt_")] IWDFMemory * pInputMemory,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET pInputMemoryOffset,
+        [in, unique, annotation("_In_opt_")] IWDFMemory * pOutputMemory,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET pOutputMemoryOffset
+        );   
+};
+
+//
+// IWDFIoTargetStateManagement Interface.
+//
+
+[
+    object,
+    uuid(88b077aa-eff6-4eba-9e4d-064c70822b98),
+    helpstring("IWDFIoTarget PnP State Management Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFIoTargetStateManagement : IUnknown
+{
+    WDF_IO_TARGET_STATE 
+    GetState(
+        void
+        );
+
+    HRESULT
+    Start(
+        void
+        );
+
+    HRESULT
+    Stop(
+        [in, annotation("_In_")] WDF_IO_TARGET_SENT_IO_ACTION Action
+        );
+
+    HRESULT
+    Remove(
+        [in, annotation("_In_")] BOOL bIsSurpriseRemove
+        );    
+};
+
+//
+// IWDFFileHandleTargetFactory interface for creating FileHandle based I/O Targets
+//
+
+[
+    uuid(1427b7e8-e365-400b-9b92-5ace55168e25),
+    object,
+    local,
+    pointer_default(unique)
+]
+interface IWDFFileHandleTargetFactory : IUnknown
+{
+    HRESULT 
+    CreateFileHandleTarget(
+        [in, annotation("_In_")]    HANDLE          hTarget,
+        [out, annotation("_Out_")]  IWDFIoTarget ** ppTarget
+        );
+};
+
+
+// 
+// IWDFMemory interface
+//
+
+[
+    object,
+    uuid(AB098F88-8F16-472a-B0BC-ECA46486C102),
+    helpstring("IWDFMemory Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IWDFMemory : IWDFObject
+{
+    HRESULT 
+    CopyFromMemory(
+        [in, annotation("_In_")] IWDFMemory *      Source,
+        [in, unique, annotation("_In_opt_")] PWDFMEMORY_OFFSET SourceOffset
+        );        
+
+    HRESULT 
+    CopyToBuffer(
+        [in, annotation("_In_")]                        ULONG_PTR SourceOffset,
+        [in, size_is(NumOfBytesToCopyTo), 
+         annotation("_In_reads_bytes_(NumOfBytesToCopyTo)")] void *    TargetBuffer,
+        [in, annotation("_In_")]                        SIZE_T    NumOfBytesToCopyTo
+        );
+
+    HRESULT 
+    CopyFromBuffer(        
+        [in, annotation("_In_")]                           ULONG_PTR DestOffset,
+        [in, size_is(NumOfBytesToCopyFrom), 
+         annotation("_In_reads_bytes_(NumOfBytesToCopyFrom)") ] void *    SourceBuffer,
+        [in, annotation("_In_")]                           SIZE_T    NumOfBytesToCopyFrom
+        );
+
+    SIZE_T 
+    GetSize( 
+        void
+        );
+
+    void*  
+    GetDataBuffer(
+        [out, unique, annotation("_Out_opt_")] SIZE_T * BufferSize
+        );
+
+
+    void
+    SetBuffer(
+        [in, size_is(BufferSize), 
+         annotation("_In_reads_bytes_(BufferSize)")] void *   Buffer,
+        [in, annotation("_In_")]                SIZE_T   BufferSize
+        );
+};
+
+//
+// Driver Callback Interfaces.
+//
+
+//
+// IObjectCleanup Interface.
+//
+
+[
+    object,
+    uuid(244ABE3A-ABBC-43b1-A877-F00077550E6A),
+    helpstring("IObjectCleanup Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IObjectCleanup : IUnknown
+{
+    void 
+    OnCleanup(
+        [in, annotation("_In_")] IWDFObject * pWdfObject
+        );
+};
+
+//
+// IDriverEntry Interface.
+//
+
+[
+    object,
+    uuid(1bec7499-8881-4f2b-b01c-a1a907304afc),
+    helpstring("IDriverEntry Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IDriverEntry : IUnknown
+{
+    HRESULT 
+    OnInitialize(
+        [in, annotation("_In_")] IWDFDriver * pWdfDriver
+        );
+
+    HRESULT 
+    OnDeviceAdd(
+        [in, annotation("_In_")] IWDFDriver *           pWdfDriver,
+        [in, annotation("_In_")] IWDFDeviceInitialize * pWdfDeviceInit
+        );
+
+    void 
+    OnDeinitialize(
+        [in, annotation("_In_")] IWDFDriver * pWdfDriver
+        );
+};
+
+//
+// IPnpCallback Interface.
+//
+[
+    object,
+    uuid(27C32374-CC45-4840-857E-8E5EF7C0EBFF),
+    helpstring("IPnpCallback Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IPnpCallback : IUnknown
+{
+    HRESULT 
+    OnD0Entry(
+        [in, annotation("_In_")] IWDFDevice *           pWdfDevice,
+        [in, annotation("_In_")] WDF_POWER_DEVICE_STATE previousState
+        );
+
+    HRESULT 
+    OnD0Exit(
+        [in, annotation("_In_")] IWDFDevice *           pWdfDevice,
+        [in, annotation("_In_")] WDF_POWER_DEVICE_STATE newState
+        );
+
+    void 
+    OnSurpriseRemoval(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnQueryRemove(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnQueryStop(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+};
+
+//
+// IPnpCallbackSelfManagedIo Interface.
+//
+
+[
+    object,
+    uuid(D1C9CA4C-46AA-46f8-BD8C-6CA9DEB13340),
+    helpstring("IPnpCallbackSelfManagedIo Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IPnpCallbackSelfManagedIo : IUnknown
+{
+    void  
+    OnSelfManagedIoCleanup(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    void  
+    OnSelfManagedIoFlush(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnSelfManagedIoInit(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnSelfManagedIoSuspend(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnSelfManagedIoRestart(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnSelfManagedIoStop(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+};
+
+//
+// IPnpCallbackhardware Interface.
+//
+
+[
+    object,
+    uuid(51433BD3-C7C1-4bd8-B4C1-AB1E034626CC),
+    helpstring("IPnpCallbackHardware Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IPnpCallbackHardware : IUnknown
+{
+    HRESULT 
+    OnPrepareHardware(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+
+    HRESULT 
+    OnReleaseHardware(
+        [in, annotation("_In_")] IWDFDevice * pWdfDevice
+        );
+};
+
+//
+// IQueueCallbackCreate Interface.
+//
+
+[
+    object,
+    uuid(7D8899F0-8DA9-435f-983C-7E17D4356997),
+    helpstring("IQueueCallbackCreate Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackCreate : IUnknown
+{
+    void 
+    OnCreateFile(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWDFRequest,
+        [in, annotation("_In_")] IWDFFile *      pWdfFileObject
+        );
+};   
+
+//
+// IQueueCallbackRead Interface.
+//
+
+[
+    object,
+    uuid(C3072620-1DA6-48fb-B4FE-ED652B16AEB2),
+    helpstring("IQueueCallbackRead Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackRead : IUnknown
+{
+    void 
+    OnRead(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest,
+        [in, annotation("_In_")] SIZE_T          NumOfBytesToRead
+        );
+};
+
+//
+// IQueueCallbackWrite Interface.
+//
+
+[
+    object,
+    uuid(4888CBC5-3FA2-4ea3-89A3-C20ED6E04778),
+    helpstring("IQueueCallbackWrite Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackWrite : IUnknown
+{
+    void 
+    OnWrite(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest,        
+        [in, annotation("_In_")] SIZE_T          NumOfBytesToWrite
+        );
+};
+
+//
+// IQueueCallbackDeviceIoControl Interface.
+//
+
+[
+    object,
+    uuid(C5411408-0F1E-4ed6-A412-36DD15EEE707),
+    helpstring("IQueueCallbackDeviceIoControl Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackDeviceIoControl : IUnknown
+{
+    void 
+    OnDeviceIoControl(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest,
+        [in, annotation("_In_")] ULONG           ControlCode,
+        [in, annotation("_In_")] SIZE_T          InputBufferSizeInBytes,
+        [in, annotation("_In_")] SIZE_T          OutputBufferSizeInBytes
+        );
+};
+
+//
+// IQueueCallbackDefaultIoHandler Interface.
+//
+
+[
+    object,
+    uuid(15FB6D38-FDD8-4005-8E55-EB0B98313499),
+    helpstring("IQueueCallbackDefaultIoHandler Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackDefaultIoHandler : IUnknown
+{
+    void 
+    OnDefaultIoHandler(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest
+        );
+};
+
+//
+// IQueueCallbackStateChange Interface.
+//
+
+[
+    object,
+    uuid(E7ECE381-7CB1-468a-BC43-ABD5948FFC75),
+    helpstring("IQueueCallbackStateChange Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackStateChange : IUnknown
+{
+    void 
+    OnStateChange(
+        [in, annotation("_In_")] IWDFIoQueue *      pWdfQueue,
+        [in, annotation("_In_")] WDF_IO_QUEUE_STATE QueueState
+        );
+};
+
+//
+// IQueueCallbackIoStop Interface.
+//
+
+[
+    object,
+    uuid(3DE3B961-88FB-435a-9C14-0868FB4FC623),
+    helpstring("IQueueCallbackIoStop Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackIoStop : IUnknown
+{
+    void 
+    OnIoStop(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest,
+        [in, annotation("_In_")] ULONG           ActionFlags
+        );
+};
+
+//
+// IQueueCallbackIoResume Interface.
+//
+
+[
+    object,
+    uuid(BEE9FD3C-3DDA-4d9d-A8FC-02C38D79F663),
+    helpstring("IQueueCallbackIoResume Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IQueueCallbackIoResume : IUnknown
+{
+    void 
+    OnIoResume(
+        [in, annotation("_In_")] IWDFIoQueue *   pWdfQueue,
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest
+        );
+};
+
+//
+// IRequestCallbackCancel Interface.
+//
+
+[
+    object,
+    uuid(4E9F1A77-4587-4235-81C4-E6D24545A656),
+    helpstring("IRequestCallbackCancel Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IRequestCallbackCancel : IUnknown
+{
+    void 
+    OnCancel(
+        [in, annotation("_In_")] IWDFIoRequest * pWdfRequest
+        );
+};
+
+//
+// IRequestCallbackRequestCompletion Interface
+//
+
+[
+    object,
+    uuid(8A7CC8CB-CEB2-46f6-9851-77BD347A15C2 ),
+    helpstring("IRequestCallbackRequestCompletion Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IRequestCallbackRequestCompletion : IUnknown
+{
+    void 
+    OnCompletion(
+        [in, annotation("_In_")] IWDFIoRequest *                 pWdfRequest,
+        [in, annotation("_In_")] IWDFIoTarget *                  pIoTarget,
+        [in, annotation("_In_")] IWDFRequestCompletionParams *   pParams,
+        [in, annotation("_In_")] void *                          pContext
+        );
+};
+
+//
+// IFileCallbackCleanup Interface.
+//
+
+[
+    object,
+    uuid(35C5F79C-6D81-4819-AA64-D6A8939D94D6),
+    helpstring("IFileCallbackCleanup Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IFileCallbackCleanup : IUnknown
+{
+    void 
+    OnCleanupFile(
+        [in, annotation("_In_")] IWDFFile * pWdfFileObject
+        );
+};
+
+//
+// IFileCallbackClose Interface.
+//
+
+[
+    object,
+    uuid(C28FD731-F3F1-4573-97DC-620F72D013A6),
+    helpstring("IFileCallbackClose Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IFileCallbackClose : IUnknown
+{
+    void 
+    OnCloseFile(
+        [in, annotation("_In_")] IWDFFile * pWdfFileObject
+        );
+};
+
+//
+// IImpersonateCallback Interface.
+//
+
+[
+    object,
+    uuid(99B01D17-9FBD-4aa6-B16D-82DAB6A4107F),
+    helpstring("IImpersonateCallback Interface"),
+    local,
+    restricted,
+    pointer_default(unique)
+]
+interface IImpersonateCallback : IUnknown
+{
+    void 
+    OnImpersonate(
+        [in, unique, annotation("_In_opt_")] void * Context
+        );
+};
+
+
