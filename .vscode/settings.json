@@ -3,6 +3,9 @@
     // See: https://github.com/editorconfig/editorconfig-vscode/issues/153
     "files.trimTrailingWhitespace": false,
 
+    // Suppress the Git warning on too many changes to track
+    "git.ignoreLimitWarning": true,
+
     // JSON code formatting
     "json.format.keepLines": true,
 
